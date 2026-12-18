@@ -1769,24 +1769,75 @@
     if (!plan) return;
 
     const isPaid = plan.id !== 'free';
-    const waMessage = encodeURIComponent(
-      `Halo Admin Responly, saya ingin konfirmasi pembayaran paket ${plan.name} (${plan.priceLabel}${plan.period}).`
-    );
-    const waUrl = `https://wa.me/6288123456789?text=${waMessage}`;
-
     const body = document.getElementById('plan-modal-body');
-    body.innerHTML = `
-      <div style="background:var(--bg-soft-blue);border:1px solid var(--blue-100);border-radius:12px;padding:16px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
-          <strong style="font-size:17px;color:var(--navy-900);">Paket ${escapeHtml(plan.name)}</strong>
-          <span class="badge badge-blue">${escapeHtml(plan.priceLabel)}${escapeHtml(plan.period)}</span>
+
+    function renderBiodataStep() {
+      body.innerHTML = `
+        <div style="background:var(--bg-soft-blue);border:1px solid var(--blue-100);border-radius:12px;padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:17px;color:var(--navy-900);">Paket ${escapeHtml(plan.name)}</strong>
+            <span class="badge badge-blue">${escapeHtml(plan.priceLabel)}${escapeHtml(plan.period)}</span>
+          </div>
+          <p style="font-size:13px;color:var(--slate-600);margin-bottom:0;">${escapeHtml(plan.tagline)}</p>
         </div>
-        <p style="font-size:13px;color:var(--slate-600);margin-bottom:10px;">${escapeHtml(plan.tagline)}</p>
-        <ul class="plan-features" style="gap:7px;">
-          ${plan.features.map((f) => `<li><i data-lucide="check"></i> ${escapeHtml(f)}</li>`).join('')}
-        </ul>
-      </div>
-      ${isPaid ? `
+        <form id="plan-biodata-form" style="margin-top:14px;display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label style="display:block;font-size:12.5px;font-weight:600;color:var(--navy-900);margin-bottom:4px;">Nama Lengkap *</label>
+            <input type="text" id="buyer-name" required placeholder="Contoh: Aulia Nirmala" style="width:100%;padding:9px 12px;border:1px solid var(--slate-200);border-radius:8px;font-size:13.5px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12.5px;font-weight:600;color:var(--navy-900);margin-bottom:4px;">Email *</label>
+            <input type="email" id="buyer-email" required placeholder="nama@email.com" style="width:100%;padding:9px 12px;border:1px solid var(--slate-200);border-radius:8px;font-size:13.5px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12.5px;font-weight:600;color:var(--navy-900);margin-bottom:4px;">No. WhatsApp *</label>
+            <input type="tel" id="buyer-wa" required placeholder="08xxxxxxxxxx" style="width:100%;padding:9px 12px;border:1px solid var(--slate-200);border-radius:8px;font-size:13.5px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12.5px;font-weight:600;color:var(--navy-900);margin-bottom:4px;">Institusi / Kampus</label>
+            <input type="text" id="buyer-org" placeholder="Opsional (contoh: Universitas Gadjah Mada)" style="width:100%;padding:9px 12px;border:1px solid var(--slate-200);border-radius:8px;font-size:13.5px;" />
+          </div>
+          <div class="modal-footer" style="margin-top:6px;">
+            <button type="button" class="btn btn-outline" data-close-modal="plan-modal">Batal</button>
+            <button type="submit" class="btn btn-primary">Lanjut ke Pembayaran</button>
+          </div>
+        </form>
+      `;
+
+      body.querySelector('[data-close-modal]').addEventListener('click', () => closeModal('plan-modal'));
+      document.getElementById('plan-biodata-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const buyer = {
+          name: document.getElementById('buyer-name').value.trim(),
+          email: document.getElementById('buyer-email').value.trim(),
+          wa: document.getElementById('buyer-wa').value.trim(),
+          org: document.getElementById('buyer-org').value.trim()
+        };
+        renderQrisStep(buyer);
+      });
+    }
+
+    function renderQrisStep(buyer) {
+      const orgLine = buyer.org ? `\nInstitusi: ${buyer.org}` : '';
+      const waMessage = encodeURIComponent(
+        `Halo Admin Responly, saya ingin konfirmasi pembayaran:\n` +
+        `Paket: ${plan.name} (${plan.priceLabel}${plan.period})\n` +
+        `Nama: ${buyer.name}\n` +
+        `Email: ${buyer.email}\n` +
+        `No. WA: ${buyer.wa}${orgLine}`
+      );
+      const waUrl = `https://wa.me/6288123456789?text=${waMessage}`;
+
+      body.innerHTML = `
+        <div style="background:var(--bg-soft-blue);border:1px solid var(--blue-100);border-radius:12px;padding:14px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:16px;color:var(--navy-900);">Paket ${escapeHtml(plan.name)}</strong>
+            <span class="badge badge-blue">${escapeHtml(plan.priceLabel)}${escapeHtml(plan.period)}</span>
+          </div>
+          <p style="font-size:12.5px;color:var(--slate-600);margin:0;">
+            Pemesan: <strong>${escapeHtml(buyer.name)}</strong> (${escapeHtml(buyer.wa)})
+          </p>
+        </div>
         <div style="margin-top:14px;text-align:center;">
           <p style="font-size:13px;color:var(--slate-600);margin-bottom:10px;">
             Scan QRIS di bawah ini dengan aplikasi pembayaran Anda, lalu konfirmasi ke WhatsApp kami.
@@ -1800,22 +1851,41 @@
           <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="background:#0e5a78;border-color:#0e5a78;justify-content:center;text-decoration:none;">
             Konfirmasi Pembayaran via WhatsApp
           </a>
-          <button type="button" class="btn btn-outline" data-close-modal="plan-modal" style="justify-content:center;">Tutup</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline" id="back-to-biodata-btn" style="flex:1;justify-content:center;">Ubah Biodata</button>
+            <button type="button" class="btn btn-outline" data-close-modal="plan-modal" style="flex:1;justify-content:center;">Tutup</button>
+          </div>
         </div>
-      ` : `
+      `;
+
+      body.querySelector('[data-close-modal]').addEventListener('click', () => closeModal('plan-modal'));
+      document.getElementById('back-to-biodata-btn').addEventListener('click', renderBiodataStep);
+    }
+
+    if (isPaid) {
+      renderBiodataStep();
+    } else {
+      body.innerHTML = `
+        <div style="background:var(--bg-soft-blue);border:1px solid var(--blue-100);border-radius:12px;padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:17px;color:var(--navy-900);">Paket ${escapeHtml(plan.name)}</strong>
+            <span class="badge badge-blue">${escapeHtml(plan.priceLabel)}${escapeHtml(plan.period)}</span>
+          </div>
+          <p style="font-size:13px;color:var(--slate-600);margin-bottom:10px;">${escapeHtml(plan.tagline)}</p>
+          <ul class="plan-features" style="gap:7px;">
+            ${plan.features.map((f) => `<li><i data-lucide="check"></i> ${escapeHtml(f)}</li>`).join('')}
+          </ul>
+        </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" data-close-modal="plan-modal">Batal</button>
           <button type="button" class="btn btn-primary" id="confirm-activate-plan-btn">
             ${state.isAuthenticated ? 'Aktifkan Paket Sekarang' : 'Pilih Paket & Lanjutkan'}
           </button>
         </div>
-      `}
-    `;
+      `;
 
-    body.querySelector('[data-close-modal]').addEventListener('click', () => closeModal('plan-modal'));
-    const confirmBtn = document.getElementById('confirm-activate-plan-btn');
-    if (confirmBtn) {
-      confirmBtn.addEventListener('click', () => {
+      body.querySelector('[data-close-modal]').addEventListener('click', () => closeModal('plan-modal'));
+      document.getElementById('confirm-activate-plan-btn').addEventListener('click', () => {
         closeModal('plan-modal');
         if (state.isAuthenticated) {
           state.selectedPlan = plan.id;
